@@ -1,0 +1,8 @@
+{
+ "day": "2026-12-07",
+ "wind_source": "EirGrid day-ahead",
+ "notes": [
+  "Filled 11 missing hours of recent ENTSO-E demand by interpolation"
+ ],
+ "created": "2026-12-06T19:54+00:00"
+}

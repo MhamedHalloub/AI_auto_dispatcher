@@ -6,3 +6,5 @@ data/raw/
 data/cache/
 .ipynb_checkpoints/
 models/
+reports/live/logs/
+.claude/

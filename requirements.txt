@@ -6,3 +6,6 @@ holidays>=0.50
 lightgbm>=4.0
 matplotlib>=3.8
 pulp>=2.8
+streamlit
+altair
+requests

@@ -16,6 +16,7 @@ Nothing here reads data from after the moment it is run.
 
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -158,12 +159,27 @@ def forecast_load(day: pd.Timestamp, load: pd.Series, weather: pd.DataFrame, not
     return predict(load_model(MODEL_PATH), feats)
 
 
-def plan_day(day: str | pd.Timestamp | None = None, n_futures: int = 1000) -> Plan:
-    day = (pd.Timestamp.now(tz=TZ) + pd.Timedelta(days=1)).normalize() if day is None \
-        else pd.Timestamp(day).tz_localize(None).tz_localize(TZ)
+def to_day(day: str | pd.Timestamp | None) -> pd.Timestamp:
+    if day is None:
+        return (pd.Timestamp.now(tz=TZ) + pd.Timedelta(days=1)).normalize()
+    return pd.Timestamp(pd.Timestamp(day).date(), tz=TZ)
+
+
+@dataclass
+class Inputs:
+    """Everything known the day before: the forecasts the plan is built on."""
+    day: pd.Timestamp
+    inputs: pd.DataFrame  # demand_forecast_mw, eirgrid_demand_forecast_mw, wind_forecast_mw, temp_c
+    wind_source: str
+    notes: list[str]
+
+
+def fetch_inputs(day: str | pd.Timestamp | None = None, history: pd.DataFrame | None = None) -> Inputs:
+    """Download live data and forecast demand and wind for one day (slow part)."""
+    day = to_day(day)
     notes: list[str] = []
     idx = day_index(day)
-    history = load_data()
+    history = load_data() if history is None else history
 
     ent = fetch_entsoe(day, notes)
     weather = fetch_weather(day)
@@ -175,23 +191,43 @@ def plan_day(day: str | pd.Timestamp | None = None, n_futures: int = 1000) -> Pl
         n = int(wind_fc.isna().sum())
         wind_fc = wind_fc.fillna(est)
         notes.append(f"Wind: EirGrid forecast missing for {n} h, estimated from the weather forecast instead")
-    wind_source = "EirGrid day-ahead" if ent["wind_fc"].reindex(idx).notna().all() else "partly estimated"
+    n_missing = int(ent["wind_fc"].reindex(idx).isna().sum())
+    wind_source = ("EirGrid day-ahead" if n_missing == 0 else
+                   "estimated from weather" if n_missing == len(idx) else "partly estimated")
 
-    system = IRELAND_2026
+    df = pd.DataFrame(index=idx)
+    df["hour"] = idx.tz_convert(TZ).hour
+    df["demand_forecast_mw"] = load_fc
+    df["eirgrid_demand_forecast_mw"] = ent["eirgrid_load_fc"].reindex(idx)
+    df["wind_forecast_mw"] = wind_fc
+    df["temp_c"] = weather["temp_c"].reindex(idx)
+    return Inputs(day=day, inputs=df, wind_source=wind_source, notes=notes)
+
+
+def compute(inp: Inputs, system=IRELAND_2026, demand_factor: float = 1.0, wind_factor: float = 1.0,
+            n_futures: int = 1000, wind_ratios: np.ndarray | None = None, seed: int = 0) -> Plan:
+    """Dispatch, alerts and shortage simulation for given inputs (fast part:
+    a few seconds). demand_factor / wind_factor scale the forecasts for what-if
+    studies; `system` can have units or interconnectors removed."""
+    if wind_ratios is None:
+        wind_ratios = wind_ratio_history(load_data(), "2100-01-01")
+    out = inp.inputs.copy()
+    out["demand_forecast_mw"] *= demand_factor
+    out["wind_forecast_mw"] *= wind_factor
+    load_fc, wind_fc = out["demand_forecast_mw"], out["wind_forecast_mw"]
     dispatch = solve(system, load_fc, wind_fc)
     alerts = assess(system, load_fc, wind_fc)
-    risk = RiskModel(system, wind_ratio_history(history, "2100-01-01"), n=n_futures).day(load_fc, wind_fc)
-
-    out = pd.DataFrame(index=idx)
-    out["hour"] = idx.tz_convert(TZ).hour
-    out["demand_forecast_mw"] = load_fc
-    out["eirgrid_demand_forecast_mw"] = ent["eirgrid_load_fc"].reindex(idx)
-    out["wind_forecast_mw"] = wind_fc
-    out["temp_c"] = weather["temp_c"].reindex(idx)
+    risk = RiskModel(system, wind_ratios, n=n_futures, seed=seed).day(load_fc, wind_fc)
     out = out.join(dispatch.drop(columns=[c for c in dispatch.columns if c in out.columns], errors="ignore"))
     out = out.join(alerts).join(risk)
-    out.attrs["wind_source"] = wind_source
-    return Plan(day=day, hourly=out, notes=notes)
+    out.attrs["wind_source"] = inp.wind_source
+    return Plan(day=inp.day, hourly=out, notes=list(inp.notes))
+
+
+def plan_day(day: str | pd.Timestamp | None = None, n_futures: int = 1000) -> Plan:
+    history = load_data()
+    inp = fetch_inputs(day, history)
+    return compute(inp, n_futures=n_futures, wind_ratios=wind_ratio_history(history, "2100-01-01"))
 
 
 def save(plan: Plan) -> Path:
@@ -199,4 +235,27 @@ def save(plan: Plan) -> Path:
     path = OUT / f"plan_{plan.day:%Y-%m-%d}.parquet"
     plan.hourly.to_parquet(path)
     plan.hourly.round(3).to_csv(path.with_suffix(".csv"))
+    meta = {"day": f"{plan.day:%Y-%m-%d}", "wind_source": plan.hourly.attrs.get("wind_source", ""),
+            "notes": plan.notes, "created": pd.Timestamp.now(tz=TZ).isoformat(timespec="minutes")}
+    path.with_suffix(".json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     return path
+
+
+INPUT_COLS = ["hour", "demand_forecast_mw", "eirgrid_demand_forecast_mw", "wind_forecast_mw", "temp_c"]
+
+
+def saved_plans() -> list[str]:
+    """Dates (YYYY-MM-DD) with a saved plan, newest first."""
+    return sorted((p.stem.removeprefix("plan_") for p in OUT.glob("plan_*.parquet")), reverse=True)
+
+
+def load_saved(date: str) -> tuple[Plan, Inputs, dict]:
+    path = OUT / f"plan_{date}.parquet"
+    hourly = pd.read_parquet(path)
+    meta_path = path.with_suffix(".json")
+    meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    hourly.attrs["wind_source"] = meta.get("wind_source", "")
+    day = to_day(date)
+    inp = Inputs(day=day, inputs=hourly[INPUT_COLS].copy(), wind_source=meta.get("wind_source", ""),
+                 notes=meta.get("notes", []))
+    return Plan(day=day, hourly=hourly, notes=inp.notes), inp, meta

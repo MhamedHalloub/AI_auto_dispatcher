@@ -22,6 +22,19 @@ python scripts/export_dashboard.py
 
 The raw downloads (`data/raw/`) and the trained model (`models/`) are not committed. The scripts above recreate them.
 
+## Interactive app
+
+```powershell
+.venv\Scripts\streamlit run app.py
+```
+
+It opens at http://localhost:8501 and has four tabs:
+
+- **Day-ahead plan:** the latest saved plan, or plan any recent day from live data. It shows the alert, the generation mix, the shortage probability for each hour and the forecasts.
+- **What-if:** change demand and wind, or take out CCGTs, peakers, emergency units, interconnectors or demand response. The day is re-planned and the risk re-simulated in about a second, and compared with the base plan.
+- **Backtest year:** accuracy and shortage risk over Dec 2025 – Nov 2026, plus the stress test.
+- **Fleet & assumptions:** every resource with its source.
+
 ## Plan tomorrow (live)
 
 ```powershell
@@ -36,6 +49,8 @@ python scripts/plan_tomorrow.py            # or: --date 2026-12-10
 3. Gets the Open-Meteo weather forecast for 8 sites.
 4. Forecasts demand, plans the dispatch, sets an alert level for every hour and runs the 1,000-future shortage simulation.
 
-It prints the alert and what to do about it, and writes `reports/live/plan_<date>.parquet` and `.csv`.
+It prints the alert and what to do about it, and writes `reports/live/plan_<date>.parquet` and `.csv`, which the app reads.
+
+`scripts/run_daily.ps1` runs it from Windows Task Scheduler every morning; its logs go to `reports/live/logs/`.
 
 Data: ENTSO-E Transparency Platform, Open-Meteo, EirGrid.
