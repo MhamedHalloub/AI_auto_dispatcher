@@ -1,0 +1,8 @@
+entsoe-py>=0.6.8
+pandas>=2.0
+python-dotenv>=1.0
+pyarrow>=14.0
+holidays>=0.50
+lightgbm>=4.0
+matplotlib>=3.8
+pulp>=2.8

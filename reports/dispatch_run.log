@@ -1,0 +1,45 @@
+Day-ahead dispatch: 365 days solved in 24s
+
+Planned energy mix over the test year (GWh):
+gas_ccgt              20037.0
+peakers                  39.0
+chp_other               937.0
+teg_emergency             0.0
+moneypoint_reserve        0.0
+hydro                   686.0
+wind                  13016.0
+imports                1426.0
+pumped_hydro_net       -104.0
+battery_net             -17.0
+demand_response           0.0
+unserved                  0.0
+Wind curtailed: 834 GWh (6.0%)
+Fuel + import cost: EUR 2,184 m
+Hours with reserve shortfall in plan: 0, with demand response: 0, unserved: 0
+
+Deterministic alerts (hours): {'GREEN': 8685, 'WATCH': 71, 'AMBER': 4} | low-wind case: {'GREEN': 8447, 'WATCH': 286, 'AMBER': 27}
+Probabilistic (Monte Carlo, 1000 futures/day), expected hours over the year:
+  emergency units (TEG) needed :   195.2 h
+  AMBER system alert           :    42.3 h
+  loss of load (LOLE)          :    0.59 h   (Irish standard: 3 h/year)
+  LOLE, market plant only      :   52.22 h   (no TEG / Moneypoint / demand response: closer to EirGrid's adequacy studies)
+  expected energy unserved     :     118 MWh
+
+Model marginal price vs actual day-ahead price: correlation 0.47
+Price spikes > EUR 300: 397 hours
+  mean p_teg_needed       spike hours    0.156   other hours    0.016
+  mean margin_p05_mw      spike hours  479.195   other hours 1677.138
+  AUC (risk ranks spike hours above normal hours): 0.87  (0.5 = random, 1 = perfect)
+
+Ten riskiest days (day-ahead warning):
+            peak_load  min_wind  p_teg_needed  p_amber  p_loss_of_load  margin_p05  max_price
+2026-11-25   5749.994    98.584         0.967    0.596           0.037   -1146.567    381.500
+2026-01-05   5767.591   217.977         0.887    0.479           0.014    -996.735    272.010
+2026-11-20   5618.313    59.886         0.917    0.472           0.016    -972.016    395.100
+2026-01-19   5668.505   287.944         0.818    0.375           0.013    -888.544    260.915
+2026-11-27   5693.339   152.988         0.898    0.488           0.015    -885.150    364.950
+2026-11-06   5353.359    51.610         0.800    0.363           0.006    -795.351    576.040
+2026-11-13   5642.854   143.196         0.808    0.351           0.008    -781.132    542.595
+2026-02-10   5503.576   348.864         0.648    0.240           0.007    -709.720    230.140
+2026-01-08   5629.200   179.619         0.540    0.177           0.005    -598.583    287.390
+2026-11-16   5845.950   134.664         0.635    0.221           0.005    -547.383    513.160

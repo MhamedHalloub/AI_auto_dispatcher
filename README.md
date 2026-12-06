@@ -1,0 +1,25 @@
+# Ireland Power Dispatcher
+
+A day-ahead dispatcher seen from the grid operator's side (the TSO) for the Republic of Ireland. Its first goal is to avoid electricity shortages, and its second is to keep cost down.
+
+- **Demand forecast.** A LightGBM model uses ENTSO-E load data and archived Open-Meteo weather forecasts. Its MAPE on the test year is 2.27%, against 2.88% for EirGrid's own forecast after removing its bias.
+- **Dispatch.** An hourly linear program (PuLP/CBC) plans the generation fleet. It respects the SNSP limit, the minimum conventional plant online, ramp limits and storage. The fleet is checked against EirGrid's published reports.
+- **Shortage early warning.** Hours get GREEN, WATCH, AMBER or RED alerts, following EirGrid's rules. A Monte Carlo simulation runs 1,000 futures per day and gives the expected hours of lost load (LOLE), to compare with the 3-hour standard.
+- **Stress test.** Problems are added one at a time on the riskiest day of the test year.
+
+## Run
+
+```powershell
+python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
+copy .env.example .env   # then put your ENTSO-E token in .env
+python scripts/download_ireland.py
+python -m dispatcher.data.build_dataset
+python scripts/train_load_forecaster.py
+python scripts/run_dispatch.py
+python scripts/stress_test.py
+python scripts/export_dashboard.py
+```
+
+The raw downloads (`data/raw/`) and the trained model (`models/`) are not committed. The scripts above recreate them.
+
+Data: ENTSO-E Transparency Platform, Open-Meteo, EirGrid.

@@ -1,0 +1,481 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.ipd { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: grid; gap: var(--cds-gap-xl); }
+.ipd-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.ipd-lede { color: var(--color-fg-muted); margin: var(--cds-gap-sm) 0 0; max-width: 70ch; line-height: 1.5; }
+.ipd-lede b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+.ipd-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
+.ipd-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-xs); align-content: start; }
+.ipd-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ipd-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.ipd-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+.ipd-bad { color: var(--color-bad); } .ipd-ok { color: var(--color-ok); }
+.ipd-sec { display: grid; gap: var(--cds-gap-sm); }
+.ipd-sec h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.ipd-note { color: var(--color-fg-muted); font-size: var(--cds-font-size-body); margin: 0; max-width: 75ch; line-height: 1.5; }
+.ipd-chart { position: relative; width: 100%; min-height: 240px; }
+.ipd-chart.ipd-tall { min-height: 300px; }
+.ipd-chart svg { display: block; width: 100%; overflow: visible; }
+.ipd-chart .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ipd-chart .domain, .ipd-chart .tick line { stroke: var(--cds-chart-axis); }
+.ipd-chart .ipd-grid line { stroke: var(--cds-chart-grid); }
+.ipd-chart .ipd-grid .domain { display: none; }
+.ipd-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; white-space: nowrap; z-index: 2; }
+.ipd-tip .k { color: var(--cds-text-secondary); }
+.ipd-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ipd-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ipd-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.ipd-sw.ipd-line { height: 2px; width: 14px; border-radius: 0; }
+.ipd-row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); align-items: center; }
+.ipd-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-lg); }
+.ipd-tablewrap { overflow-x: auto; }
+.ipd-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+.ipd-table th, .ipd-table td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+.ipd-table th:first-child, .ipd-table td:first-child { text-align: left; white-space: normal; min-width: 200px; }
+.ipd-table th { font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ipd-table td.ipd-left { text-align: left; }
+.ipd details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.ipd details ul { color: var(--color-fg-muted); line-height: 1.55; max-width: 80ch; }
+</style>
+
+<div class="ipd">
+  <header id="top">
+    <h1 class="ipd-title">Ireland Power Dispatcher</h1>
+    <p class="ipd-lede" data-read lang="en">A day-ahead demand forecaster, dispatch optimiser and shortage early-warning for the Republic of Ireland, tested on <b data-draw="period" class="dash-skeleton" data-source="headline" data-field="test_period" data-row="0">—</b>, data it never saw while training. With market plant alone the model expects <b data-draw="lede_lole" class="dash-skeleton" data-source="headline" data-field="lole_market_only_h" data-row="0">—</b> hours of lost load over the year, against Ireland's 3-hour reliability standard; emergency generation brings that to <b data-draw="lede_lole_all" class="dash-skeleton" data-source="headline" data-field="lole_all_resources_h" data-row="0">—</b> hours.</p>
+  </header>
+
+  <section class="ipd-kpis" id="kpis">
+    <div class="ipd-card" id="kpi-mape">
+      <span class="ipd-label">Demand forecast error (MAPE)</span>
+      <span class="ipd-big"><span data-draw="k_mape" class="dash-skeleton" data-source="headline" data-field="mape_ours_pct" data-row="0">—</span>%</span>
+      <span class="ipd-sub">EirGrid, bias-corrected: <span data-draw="k_mape_eg" data-source="headline" data-field="mape_eirgrid_fair_pct" data-row="0">—</span>%</span>
+    </div>
+    <div class="ipd-card" id="kpi-lole-market">
+      <span class="ipd-label">Loss of load, market plant only</span>
+      <span class="ipd-big"><span data-draw="k_lole_m" class="dash-skeleton" data-source="headline" data-field="lole_market_only_h" data-row="0">—</span> h</span>
+      <span class="ipd-sub">Standard: 3 h per year</span>
+    </div>
+    <div class="ipd-card" id="kpi-lole-all">
+      <span class="ipd-label">Loss of load, with emergency units</span>
+      <span class="ipd-big"><span data-draw="k_lole_a" class="dash-skeleton" data-source="headline" data-field="lole_all_resources_h" data-row="0">—</span> h</span>
+      <span class="ipd-sub">Temporary Emergency Generation, Moneypoint, demand response</span>
+    </div>
+    <div class="ipd-card" id="kpi-teg">
+      <span class="ipd-label">Hours needing emergency units</span>
+      <span class="ipd-big"><span data-draw="k_teg" class="dash-skeleton" data-source="headline" data-field="teg_needed_h" data-row="0">—</span> h</span>
+      <span class="ipd-sub">Expected, test year</span>
+    </div>
+    <div class="ipd-card" id="kpi-amber">
+      <span class="ipd-label">AMBER system alert hours</span>
+      <span class="ipd-big"><span data-draw="k_amber" class="dash-skeleton" data-source="headline" data-field="amber_h" data-row="0">—</span> h</span>
+      <span class="ipd-sub">Reserve breached even with emergency units</span>
+    </div>
+    <div class="ipd-card" id="kpi-auc">
+      <span class="ipd-label">Early-warning skill (AUC)</span>
+      <span class="ipd-big"><span data-draw="k_auc" class="dash-skeleton" data-source="headline" data-field="risk_auc" data-row="0">—</span></span>
+      <span class="ipd-sub">Ranks real price-spike hours (&gt; €300/MWh) above normal hours; 0.5 = chance</span>
+    </div>
+  </section>
+
+  <section class="ipd-sec" id="daily-risk">
+    <h2>Shortage risk, day by day</h2>
+    <p class="ipd-note">Highest hourly probability each day, from 1,000 simulated futures per day (plant breakdowns, interconnector faults, demand and wind forecast errors). Click a day to inspect it below.</p>
+    <div class="ipd-legend">
+      <span><i class="ipd-sw" data-color="1"></i>Emergency units needed</span>
+      <span><i class="ipd-sw" data-color="0"></i>AMBER alert</span>
+    </div>
+    <div class="ipd-chart" data-draw="daily" data-source="daily" role="img" aria-label="Daily probability of needing emergency generation and of an AMBER alert over the test year"></div>
+  </section>
+
+  <section class="ipd-sec" id="day">
+    <h2>One day, hour by hour</h2>
+    <div class="ipd-row">
+      <label class="ipd-label" for="ipd-day">Day (riskiest first)</label>
+      <select id="ipd-day" class="dash-select" data-draw="daypick" data-source="daily" aria-label="Day to inspect"></select>
+    </div>
+    <p class="ipd-note" data-draw="daysum" data-source="daily">—</p>
+    <div class="ipd-grid2">
+      <div class="ipd-sec" id="day-dispatch">
+        <h2>Day-ahead dispatch plan</h2>
+        <div class="ipd-legend">
+          <span><i class="ipd-sw" data-color="2"></i>Hydro</span>
+          <span><i class="ipd-sw" data-color="3"></i>Wind</span>
+          <span><i class="ipd-sw" data-color="0"></i>Gas CCGT</span>
+          <span><i class="ipd-sw" data-color="4"></i>CHP / other</span>
+          <span><i class="ipd-sw" data-color="1"></i>Peakers</span>
+          <span><i class="ipd-sw" data-color="5"></i>Imports</span>
+          <span><i class="ipd-sw" data-color="6"></i>Storage</span>
+          <span><i class="ipd-sw" data-color="7"></i>Emergency (TEG, Moneypoint)</span>
+          <span><i class="ipd-sw" data-crit="1"></i>Unserved</span>
+          <span><i class="ipd-sw ipd-line" data-fg="1"></i>Demand forecast</span>
+        </div>
+        <div class="ipd-chart ipd-tall" data-draw="dispatch" data-source="hourly" role="img" aria-label="Planned generation by source for each hour of the selected day, stacked, with the demand forecast"></div>
+      </div>
+      <div class="ipd-sec" id="day-risk">
+        <h2>Shortage probability by hour</h2>
+        <div class="ipd-legend">
+          <span><i class="ipd-sw ipd-line" data-color="1"></i>Emergency units needed</span>
+          <span><i class="ipd-sw ipd-line" data-color="0"></i>AMBER alert</span>
+          <span><i class="ipd-sw ipd-line" data-crit="1"></i>Loss of load</span>
+        </div>
+        <div class="ipd-chart ipd-tall" data-draw="dayrisk" data-source="hourly" role="img" aria-label="Probability of needing emergency units, of an AMBER alert and of loss of load for each hour of the selected day"></div>
+      </div>
+      <div class="ipd-sec" id="day-forecast">
+        <h2>Demand: forecast vs actual</h2>
+        <div class="ipd-legend">
+          <span><i class="ipd-sw ipd-line" data-fg="1"></i>Actual</span>
+          <span><i class="ipd-sw ipd-line" data-color="0"></i>Our forecast</span>
+          <span><i class="ipd-sw ipd-line" data-color="1"></i>EirGrid (bias-corrected)</span>
+        </div>
+        <div class="ipd-chart ipd-tall" data-draw="dayfc" data-source="hourly" role="img" aria-label="Actual demand, our day-ahead forecast and EirGrid's bias-corrected forecast for each hour of the selected day"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ipd-sec" id="stress">
+    <h2>Stress test on the riskiest day</h2>
+    <p class="ipd-note">Each scenario adds one more problem and the optimiser re-plans the day. Load shedding appears only when several things fail at once.</p>
+    <div class="ipd-chart" data-draw="stresschart" data-source="stress_test" role="img" aria-label="Unserved energy in each stress scenario"></div>
+    <div class="ipd-tablewrap">
+      <table class="ipd-table" data-source="stress_test" data-row-key="scenario">
+        <thead><tr>
+          <th data-field="scenario">Scenario</th>
+          <th data-field="peakers_MWh">Peakers MWh</th>
+          <th data-field="TEG_MWh">TEG MWh</th>
+          <th data-field="Moneypoint_MWh">Moneypoint MWh</th>
+          <th data-field="imports_MWh">Imports MWh</th>
+          <th data-field="DR_hours">Demand response h</th>
+          <th data-field="unserved_MWh">Unserved MWh</th>
+          <th data-field="worst_hour">Worst hour</th>
+        </tr></thead>
+        <tbody data-draw="stresstable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ipd-sec" id="accuracy">
+    <h2>Forecast accuracy, test year</h2>
+    <div class="ipd-tablewrap">
+      <table class="ipd-table" data-source="forecast_accuracy" data-row-key="forecast,subset">
+        <thead><tr>
+          <th data-field="forecast">Forecast</th>
+          <th data-field="subset">Hours</th>
+          <th data-field="mape_pct">MAPE %</th>
+          <th data-field="mae_mw">MAE MW</th>
+          <th data-field="bias_mw">Bias MW</th>
+        </tr></thead>
+        <tbody data-draw="acctable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ipd-sec" id="fleet">
+    <h2>Resources (winter 2025/26)</h2>
+    <div class="ipd-tablewrap">
+      <table class="ipd-table" data-source="fleet" data-row-key="resource">
+        <thead><tr>
+          <th data-field="resource">Resource</th>
+          <th data-field="capacity_mw">Capacity MW</th>
+          <th data-field="availability">Availability</th>
+          <th data-field="expected_mw">Expected MW</th>
+          <th data-field="in_market">In market</th>
+          <th data-field="source">Source</th>
+        </tr></thead>
+        <tbody data-draw="fleettable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="method">
+    <summary>Method and assumptions</summary>
+    <ul data-read lang="en">
+      <li>Demand forecast: LightGBM model trained on ENTSO-E load (Jan 2023 to Nov 2025) with archived day-ahead weather forecasts from Open-Meteo; only data available the morning before is used.</li>
+      <li>EirGrid's published day-ahead forecast runs about 290 MW high on average, so it is compared after removing its recent hour-by-hour bias.</li>
+      <li>Dispatch: an hourly linear program that serves demand first (unserved energy costs €10,000/MWh), then keeps a 500 MW operating reserve, then minimises fuel cost. It applies EirGrid's 75% limit on wind and imports, a minimum of conventional plant online, ramp limits and storage energy.</li>
+      <li>Alerts follow EirGrid's rules: emergency units count only when the system would otherwise enter an Alert; AMBER means the operating reserve is not covered even with them.</li>
+      <li>Fleet, availability and interconnectors come from EirGrid's August 2025 availability report, the 22 December 2025 System Margins Outlook and the 2025-2034 adequacy assessment inputs. Fuel costs, the pumped-hydro reservoir size and the minimum conventional plant online are assumptions.</li>
+      <li>This is a fleet-level model; it does not decide when individual plants start or stop, and it does not model 35 weather years as EirGrid does.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+window.IPD = (function () {
+  const f1 = d3.format(',.1f'), f0 = d3.format(',.0f'), f2 = d3.format('.2f'), pct = d3.format('.0%');
+  const parseDay = d3.utcParse('%Y-%m-%d');
+  const fmtDay = d3.utcFormat('%a %-d %b %Y');
+  function col(i) { const c = dash.colors; return c[i % c.length]; }
+  function ready(el, id) {
+    const s = dash.data(id);
+    if (s.status === 'ok') { el.classList.remove('dash-skeleton'); return s; }
+    if (s.status !== 'loading') el.classList.remove('dash-skeleton');
+    return null;
+  }
+  function failText(el, id, what) {
+    const s = dash.data(id);
+    el.replaceChildren();
+    if (s.status === 'error') { const p = document.createElement('p'); p.className = 'ipd-note'; p.textContent = 'Could not load ' + what + '.'; el.append(p); }
+  }
+  function tip(el) {
+    let t = el.querySelector(':scope > .ipd-tip');
+    if (!t) { t = document.createElement('div'); t.className = 'ipd-tip'; t.hidden = true; el.append(t); }
+    return {
+      show(rows, x, y) {
+        t.replaceChildren(...rows.map(([k, v]) => { const d = document.createElement('div'); if (k) { const s = document.createElement('span'); s.className = 'k'; s.textContent = k + ' '; d.append(s); } d.append(document.createTextNode(v)); return d; }));
+        t.hidden = false;
+        const w = t.offsetWidth, W = el.clientWidth;
+        t.style.left = Math.max(0, Math.min(W - w, x + 12)) + 'px';
+        t.style.top = Math.max(0, y - 10) + 'px';
+      },
+      hide() { t.hidden = true; }
+    };
+  }
+  function selectedDay() {
+    if (window.ipdDay) return window.ipdDay;
+    const s = dash.data('daily');
+    if (s.status !== 'ok' || !s.data.length) return null;
+    return d3.greatest(s.data, (d) => +d.p_amber).date;
+  }
+  function setDay(d) { window.ipdDay = d; ['daypick', 'daysum', 'daily', 'dispatch', 'dayrisk', 'dayfc'].forEach((n) => dash.draw(n)); }
+  function dayRows() {
+    const s = dash.data('hourly'), day = selectedDay();
+    if (s.status !== 'ok' || !day) return null;
+    return s.data.filter((r) => r.date === day).sort((a, b) => a.hour - b.hour);
+  }
+  return { f1, f0, f2, pct, parseDay, fmtDay, col, ready, failText, tip, selectedDay, setDay, dayRows };
+})();
+
+// legend swatches follow the dashboard's chart colors
+document.querySelectorAll('.ipd-sw').forEach((s) => {
+  if (s.dataset.color) s.style.background = IPD.col(+s.dataset.color);
+  if (s.dataset.crit) s.style.background = 'var(--cds-chart-status-critical)';
+  if (s.dataset.fg) s.style.background = 'var(--color-fg)';
+});
+</script>
+
+<script>
+// headline numbers
+const HEAD = [
+  ['period', 'test_period', (v) => v.replace(' to ', ' – ')],
+  ['lede_lole', 'lole_market_only_h', IPD.f0],
+  ['lede_lole_all', 'lole_all_resources_h', IPD.f1],
+  ['k_mape', 'mape_ours_pct', IPD.f2],
+  ['k_mape_eg', 'mape_eirgrid_fair_pct', IPD.f2],
+  ['k_lole_m', 'lole_market_only_h', IPD.f1],
+  ['k_lole_a', 'lole_all_resources_h', IPD.f2],
+  ['k_teg', 'teg_needed_h', IPD.f0],
+  ['k_amber', 'amber_h', IPD.f0],
+  ['k_auc', 'risk_auc', IPD.f2],
+];
+HEAD.forEach(([name, field, fmt]) => {
+  dash.draw(name, (el) => {
+    const s = IPD.ready(el, 'headline');
+    if (!s || !s.data.length) { el.textContent = '—'; return; }
+    el.textContent = fmt(s.data[0][field]);
+  });
+});
+</script>
+
+<script>
+// daily risk chart
+dash.draw('daily', (el) => {
+  const s = dash.data('daily');
+  if (s.status !== 'ok') { IPD.failText(el, 'daily', 'the daily risk'); return; }
+  const rows = s.data.map((d) => ({ ...d, t: IPD.parseDay(d.date) }));
+  const W = el.clientWidth, H = 240, m = { t: 10, r: 10, b: 26, l: 40 };
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleUtc().domain(d3.extent(rows, (d) => d.t)).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+  svg.append('g').attr('class', 'ipd-grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 90))).tickFormat(d3.utcFormat('%b %Y')));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(IPD.pct));
+  const bw = Math.max(1, (W - m.l - m.r) / rows.length - 0.5);
+  svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', (d) => x(d.t) - bw / 2).attr('width', bw)
+    .attr('y', (d) => y(d.p_teg_needed)).attr('height', (d) => y(0) - y(d.p_teg_needed))
+    .style('fill', IPD.col(1)).style('opacity', 0.45);
+  svg.append('g').selectAll('rect').data(rows).join('rect')
+    .attr('x', (d) => x(d.t) - bw / 2).attr('width', bw)
+    .attr('y', (d) => y(d.p_amber)).attr('height', (d) => y(0) - y(d.p_amber))
+    .style('fill', IPD.col(0));
+  const sel = IPD.selectedDay();
+  if (sel) {
+    const sx = x(IPD.parseDay(sel));
+    svg.append('line').attr('x1', sx).attr('x2', sx).attr('y1', m.t).attr('y2', H - m.b)
+      .style('stroke', 'var(--color-fg)').style('stroke-dasharray', '3 3');
+  }
+  const tp = IPD.tip(el);
+  const hover = svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b)
+    .style('fill', 'transparent').style('cursor', 'pointer');
+  const near = (ev) => { const [px] = d3.pointer(ev); const t = x.invert(px); return rows[Math.max(0, Math.min(rows.length - 1, d3.bisector((d) => d.t).center(rows, t)))]; };
+  hover.on('pointermove', (ev) => {
+    const d = near(ev), [px, py] = d3.pointer(ev, el);
+    tp.show([[null, IPD.fmtDay(d.t)], ['Emergency units', IPD.pct(d.p_teg_needed)], ['AMBER', IPD.pct(d.p_amber)],
+      ['Loss of load', d3.format('.1%')(d.p_loss_of_load)], ['Peak demand', IPD.f0(d.peak_demand) + ' MW'],
+      ['Max price', d.max_price == null ? '—' : '€' + IPD.f0(d.max_price)]], px, py);
+  }).on('pointerleave', () => tp.hide())
+    .on('click', (ev) => IPD.setDay(near(ev).date));
+});
+</script>
+
+<script>
+// day picker and summary
+dash.draw('daypick', (sel) => {
+  const s = dash.data('daily');
+  if (s.status !== 'ok') { sel.replaceChildren(); return; }
+  const risky = [...s.data].sort((a, b) => b.p_amber - a.p_amber).slice(0, 20);
+  const g1 = document.createElement('optgroup'); g1.label = 'Riskiest days';
+  risky.forEach((d) => g1.append(new Option(IPD.fmtDay(IPD.parseDay(d.date)) + ' — AMBER ' + IPD.pct(d.p_amber), d.date)));
+  const g2 = document.createElement('optgroup'); g2.label = 'All days';
+  s.data.forEach((d) => g2.append(new Option(IPD.fmtDay(IPD.parseDay(d.date)), d.date)));
+  sel.replaceChildren(g1, g2);
+  sel.value = IPD.selectedDay();
+  sel.onchange = () => IPD.setDay(sel.value);
+});
+
+dash.draw('daysum', (el) => {
+  const s = dash.data('daily'), day = IPD.selectedDay();
+  if (s.status !== 'ok' || !day) { el.textContent = '—'; return; }
+  const d = s.data.find((r) => r.date === day);
+  if (!d) { el.textContent = '—'; return; }
+  el.textContent = `${IPD.fmtDay(IPD.parseDay(d.date))}: forecast peak ${IPD.f0(d.peak_demand)} MW, wind as low as ${IPD.f0(d.min_wind)} MW. `
+    + `Chance of needing emergency units at the worst hour ${IPD.pct(d.p_teg_needed)}, of an AMBER alert ${IPD.pct(d.p_amber)}, of loss of load ${d3.format('.1%')(d.p_loss_of_load)}. `
+    + (d.max_price == null ? '' : `The real day-ahead price peaked at €${IPD.f0(d.max_price)}/MWh.`);
+});
+</script>
+
+<script>
+// hourly charts for the selected day
+function ipdHourAxis(svg, x, H, m) {
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickFormat((h) => String(h).padStart(2, '0') + ':00'));
+}
+
+dash.draw('dispatch', (el) => {
+  const rows = IPD.dayRows();
+  if (!rows) { IPD.failText(el, 'hourly', 'the hourly plan'); return; }
+  const layers = [
+    ['hydro', 'Hydro', IPD.col(2)], ['wind', 'Wind', IPD.col(3)], ['gas_ccgt', 'Gas CCGT', IPD.col(0)],
+    ['chp_other', 'CHP / other', IPD.col(4)], ['peakers', 'Peakers', IPD.col(1)], ['imports', 'Imports', IPD.col(5)],
+    ['storage_out', 'Storage', IPD.col(6)], ['emergency', 'Emergency', IPD.col(7)],
+    ['demand_response', 'Demand response', 'var(--cds-chart-muted)'], ['unserved', 'Unserved', 'var(--cds-chart-status-critical)'],
+  ];
+  const data = rows.map((r) => ({ ...r, storage_out: Math.max(0, r.storage), emergency: r.teg + r.moneypoint }));
+  const stack = d3.stack().keys(layers.map((l) => l[0]))(data);
+  const W = el.clientWidth, H = 300, m = { t: 10, r: 10, b: 26, l: 48 };
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, 23]).range([m.l, W - m.r]);
+  const top = d3.max(stack[stack.length - 1], (d) => d[1]);
+  const y = d3.scaleLinear().domain([0, Math.max(top, d3.max(data, (d) => d.demand_forecast)) * 1.05]).nice().range([H - m.b, m.t]);
+  svg.append('g').attr('class', 'ipd-grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  ipdHourAxis(svg, x, H, m);
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.2~s')));
+  svg.append('g').selectAll('path').data(stack).join('path')
+    .attr('d', d3.area().x((d) => x(d.data.hour)).y0((d) => y(d[0])).y1((d) => y(d[1])))
+    .style('fill', (d, i) => layers[i][2]).style('opacity', 0.9);
+  svg.append('path').datum(data).attr('d', d3.line().x((d) => x(d.hour)).y((d) => y(d.demand_forecast)))
+    .style('fill', 'none').style('stroke', 'var(--color-fg)').style('stroke-width', 2);
+  const tp = IPD.tip(el);
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const h = Math.max(0, Math.min(data.length - 1, Math.round(x.invert(d3.pointer(ev)[0]))));
+      const d = data[h], [px, py] = d3.pointer(ev, el);
+      tp.show([[null, String(d.hour).padStart(2, '0') + ':00'], ['Demand forecast', IPD.f0(d.demand_forecast) + ' MW'],
+        ...layers.filter((l) => d[l[0]] > 0.5).map((l) => [l[1], IPD.f0(d[l[0]]) + ' MW'])], px, py);
+    }).on('pointerleave', () => tp.hide());
+});
+
+function ipdLines(el, rows, series, yDomain, yFmt, tipFmt) {
+  const W = el.clientWidth, H = 300, m = { t: 10, r: 10, b: 26, l: 48 };
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, 23]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain(yDomain).nice().range([H - m.b, m.t]);
+  svg.append('g').attr('class', 'ipd-grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat(''));
+  ipdHourAxis(svg, x, H, m);
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(yFmt));
+  series.forEach(([key, , color, dash_]) => {
+    svg.append('path').datum(rows.filter((r) => r[key] != null))
+      .attr('d', d3.line().x((d) => x(d.hour)).y((d) => y(d[key])))
+      .style('fill', 'none').style('stroke', color).style('stroke-width', 2).style('stroke-dasharray', dash_ || null);
+  });
+  const tp = IPD.tip(el);
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const h = Math.max(0, Math.min(rows.length - 1, Math.round(x.invert(d3.pointer(ev)[0]))));
+      const d = rows[h], [px, py] = d3.pointer(ev, el);
+      tp.show([[null, String(d.hour).padStart(2, '0') + ':00'], ...series.map(([k, label]) => [label, d[k] == null ? '—' : tipFmt(d[k])])], px, py);
+    }).on('pointerleave', () => tp.hide());
+}
+
+dash.draw('dayrisk', (el) => {
+  const rows = IPD.dayRows();
+  if (!rows) { IPD.failText(el, 'hourly', 'the hourly risk'); return; }
+  const top = d3.max(rows, (r) => r.p_teg_needed) || 0;
+  ipdLines(el, rows, [
+    ['p_teg_needed', 'Emergency units', IPD.col(1)], ['p_amber', 'AMBER', IPD.col(0)],
+    ['p_loss_of_load', 'Loss of load', 'var(--cds-chart-status-critical)'],
+  ], [0, Math.max(0.1, top)], d3.format('.0%'), d3.format('.1%'));
+});
+
+dash.draw('dayfc', (el) => {
+  const rows = IPD.dayRows();
+  if (!rows) { IPD.failText(el, 'hourly', 'the demand forecast'); return; }
+  const vals = rows.flatMap((r) => [r.demand_actual, r.demand_forecast, r.eirgrid_forecast]).filter((v) => v != null);
+  ipdLines(el, rows, [
+    ['demand_actual', 'Actual', 'var(--color-fg)'], ['demand_forecast', 'Our forecast', IPD.col(0)],
+    ['eirgrid_forecast', 'EirGrid', IPD.col(1), '5 3'],
+  ], [d3.min(vals) * 0.95, d3.max(vals) * 1.02], d3.format('.2~s'), (v) => IPD.f0(v) + ' MW');
+});
+</script>
+
+<script>
+// stress test chart and tables
+dash.draw('stresschart', (el) => {
+  const s = dash.data('stress_test');
+  if (s.status !== 'ok') { IPD.failText(el, 'stress_test', 'the stress test'); return; }
+  const rows = s.data;
+  const W = el.clientWidth, bh = 26, m = { t: 6, r: 70, b: 6, l: Math.min(330, W * 0.55) };
+  const H = m.t + m.b + rows.length * bh;
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (d) => d.unserved_MWh) || 1]).range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(rows.map((d) => d.scenario)).range([m.t, H - m.b]).padding(0.25);
+  const g = svg.append('g');
+  g.selectAll('text.lab').data(rows).join('text').attr('class', 'lab')
+    .attr('x', m.l - 8).attr('y', (d) => y(d.scenario) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
+    .style('fill', 'var(--color-fg-muted)').style('font-size', 'var(--cds-font-size-caption)')
+    .text((d) => d.scenario.replace(/^\d+\s+/, ''));
+  g.selectAll('rect').data(rows).join('rect')
+    .attr('x', m.l).attr('y', (d) => y(d.scenario)).attr('height', y.bandwidth())
+    .attr('width', (d) => Math.max(1, x(d.unserved_MWh) - m.l))
+    .style('fill', (d) => d.unserved_MWh > 0 ? 'var(--cds-chart-status-critical)' : 'var(--cds-chart-muted)');
+  g.selectAll('text.val').data(rows).join('text').attr('class', 'val')
+    .attr('x', (d) => x(d.unserved_MWh) + 6).attr('y', (d) => y(d.scenario) + y.bandwidth() / 2).attr('dy', '0.35em')
+    .style('fill', 'var(--color-fg)').style('font-size', 'var(--cds-font-size-caption)')
+    .text((d) => d.unserved_MWh > 0 ? IPD.f0(d.unserved_MWh) + ' MWh shed' : 'none shed');
+});
+
+function ipdTable(tbody, id, cols) {
+  const s = dash.data(id);
+  if (s.status !== 'ok') { tbody.replaceChildren(); return; }
+  tbody.replaceChildren(...s.data.map((r) => {
+    const tr = document.createElement('tr');
+    cols.forEach(([k, fmt, left]) => { const td = document.createElement('td'); if (left) td.className = 'ipd-left'; td.textContent = r[k] == null ? '—' : (fmt ? fmt(r[k]) : r[k]); tr.append(td); });
+    return tr;
+  }));
+}
+dash.draw('stresstable', (tb) => ipdTable(tb, 'stress_test', [
+  ['scenario'], ['peakers_MWh', IPD.f0], ['TEG_MWh', IPD.f0], ['Moneypoint_MWh', IPD.f0], ['imports_MWh', IPD.f0],
+  ['DR_hours', IPD.f0], ['unserved_MWh', IPD.f0], ['worst_hour'],
+]));
+dash.draw('acctable', (tb) => ipdTable(tb, 'forecast_accuracy', [
+  ['forecast'], ['subset', null, true], ['mape_pct', IPD.f2], ['mae_mw', IPD.f0], ['bias_mw', IPD.f0],
+]));
+dash.draw('fleettable', (tb) => ipdTable(tb, 'fleet', [
+  ['resource'], ['capacity_mw', IPD.f0], ['availability', d3.format('.1%')], ['expected_mw', IPD.f0],
+  ['in_market', (v) => v ? 'Yes' : 'Emergency only', true], ['source', null, true],
+]));
+</script>
