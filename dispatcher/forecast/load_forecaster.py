@@ -223,11 +223,42 @@ DEPLOYED = "C  train forecast (observed before 2024), test forecast"
 
 
 def run(test_start="2025-12-01") -> dict:
-    """Run all weather scenarios; save the realistic (DEPLOYED) model."""
+    """Run all weather scenarios (backtest); save the realistic (DEPLOYED) model
+    as the backtest model. The model used for live forecasts comes from
+    fit_production()."""
     runs = {name: fit(tr_w, te_w, test_start, train_from=since)
             for name, (tr_w, te_w, since) in SCENARIOS.items()}
     best = runs[DEPLOYED]
-    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    best["model"].save_model(str(MODEL_PATH))
+    BACKTEST_MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    best["model"].save_model(str(BACKTEST_MODEL_PATH))
     best["scenarios"] = {name: r["results"] for name, r in runs.items()}
     return best
+
+
+BACKTEST_MODEL_PATH = ROOT / "models" / "load_forecaster_backtest.txt"
+
+
+def fit_production(valid_months: int = 2) -> dict:
+    """Train the live model on *all* available history, same recipe as the
+    deployed backtest model (scenario C): pick the number of boosting rounds on
+    the last `valid_months` months, then refit on everything."""
+    raw = load_data()
+    f = make_features(raw, "forecast_fallback")
+    end = f.index[-1].tz_convert("Europe/Dublin").normalize() + pd.Timedelta(days=1)
+    tr, va, _ = split(f, end.strftime("%Y-%m-%d"), valid_months)
+    model = train(tr, va)
+    full = pd.concat([tr, va])
+    final = lgb.train(PARAMS, lgb.Dataset(full[FEATURES], full["target_ratio"]),
+                      num_boost_round=model.best_iteration)
+    final.best_iteration = model.best_iteration
+    valid_mape = metrics(va[TARGET], predict(model, va))["MAPE_%"]
+    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    final.save_model(str(MODEL_PATH))
+    return {"model": final, "rounds": model.best_iteration, "hours": len(full),
+            "from": full.index[0], "to": full.index[-1], "valid_mape": valid_mape}
+
+
+def load_model(path: Path = MODEL_PATH) -> lgb.Booster:
+    model = lgb.Booster(model_file=str(path))
+    model.best_iteration = model.current_iteration()
+    return model

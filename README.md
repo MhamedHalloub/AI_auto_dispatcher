@@ -22,4 +22,20 @@ python scripts/export_dashboard.py
 
 The raw downloads (`data/raw/`) and the trained model (`models/`) are not committed. The scripts above recreate them.
 
+## Plan tomorrow (live)
+
+```powershell
+python scripts/train_production_model.py   # once, and again after refreshing the data
+python scripts/plan_tomorrow.py            # or: --date 2026-12-10
+```
+
+`train_production_model.py` retrains the demand forecaster on all the history, not only up to the backtest year. `plan_tomorrow.py` then:
+
+1. Downloads the last 18 days of Irish demand from ENTSO-E, filling gaps of 6 hours or less.
+2. Downloads EirGrid's wind and demand forecasts for the day. If the wind forecast isn't published yet, it estimates wind from the weather forecast instead.
+3. Gets the Open-Meteo weather forecast for 8 sites.
+4. Forecasts demand, plans the dispatch, sets an alert level for every hour and runs the 1,000-future shortage simulation.
+
+It prints the alert and what to do about it, and writes `reports/live/plan_<date>.parquet` and `.csv`.
+
 Data: ENTSO-E Transparency Platform, Open-Meteo, EirGrid.

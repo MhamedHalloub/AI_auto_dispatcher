@@ -97,6 +97,11 @@ def weather(dataset: str = "weather", prefix: str = "") -> pd.DataFrame:
     raw = read_raw(dataset)
     if raw.empty:
         return pd.DataFrame()
+    return aggregate_weather(raw).add_prefix(prefix)
+
+
+def aggregate_weather(raw: pd.DataFrame) -> pd.DataFrame:
+    """Per-site columns '<site>__<variable>' -> national weather features."""
 
     def col(site, var):
         return raw[f"{site}__{var}"]
@@ -117,7 +122,7 @@ def weather(dataset: str = "weather", prefix: str = "") -> pd.DataFrame:
         "solar_wm2": mean_over(sites, "shortwave_radiation"),
         "cloud_pct": mean_over(sites, "cloud_cover"),
         "precip_mm": mean_over(sites, "precipitation"),
-    }).add_prefix(prefix)
+    })
 
 
 def calendar(index: pd.DatetimeIndex) -> pd.DataFrame:
